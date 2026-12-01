@@ -86,11 +86,10 @@ let desktopFilterStatus = "TODOS";
 let mobileSearchFolio = isExternalClientMode && clientParam !== "1" ? clientParam : "";
 let lastGeneratedOrder = null;
 
-// APLICAR RESTRICCIONES DE INTERFAZ SI ES UN CLIENTE EXTERNO
 if (isExternalClientMode) {
   document.getElementById("roleTabs").classList.add("hidden");
   document.getElementById("btnToggleEditor").classList.add("hidden");
-  document.getElementById("roleIndicator").textContent = "Portal Público de Clientes";
+  document.getElementById("roleIndicator").textContent = "Portal Público de Seguimiento";
 }
 
 // ============================================================================
@@ -102,7 +101,7 @@ function setSyncStatus(text) {
 }
 
 async function saveToCloud() {
-  setSyncStatus("Guardando cambios en la nube...");
+  setSyncStatus("Guardando en la nube...");
   try {
     const payload = { pim: currentPIM, orders: orders };
     const res = await fetch(FIREBASE_DB_URL, {
@@ -111,14 +110,13 @@ async function saveToCloud() {
       body: JSON.stringify(payload)
     });
     if (!res.ok) throw new Error("Error HTTP " + res.status);
-    setSyncStatus("● Sincronizado en tiempo real");
+    setSyncStatus("● Conectado en tiempo real");
   } catch (err) {
-    setSyncStatus("⚠ Sin conexión a la nube (modo local)");
+    setSyncStatus("⚠ Sin conexión a la nube");
   }
 }
 
 async function loadFromCloud(isBackgroundPoll = false) {
-  // Evita interrumpir al usuario si está escribiendo dentro de un formulario o tabla
   const activeTag = document.activeElement ? document.activeElement.tagName : "";
   if (isBackgroundPoll && (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT")) {
     return;
@@ -130,7 +128,6 @@ async function loadFromCloud(isBackgroundPoll = false) {
     const data = await res.json();
 
     if (!data || !data.orders) {
-      // Primera vez que se abre la base: inicializa datos en Firebase
       await saveToCloud();
       renderApplication();
       return;
@@ -144,7 +141,7 @@ async function loadFromCloud(isBackgroundPoll = false) {
       orders = Array.isArray(data.orders) ? data.orders : Object.values(data.orders);
       renderApplication();
     }
-    setSyncStatus("● Sincronizado en tiempo real");
+    setSyncStatus("● Conectado en tiempo real");
   } catch (err) {
     setSyncStatus("⚠ Modo sin conexión");
     if (!isBackgroundPoll) renderApplication();
@@ -223,7 +220,7 @@ function generateTabletHTML(psm) {
       return `
         <div class="form-field full-width">
           <label for="fld_${attr.id}">${attr.etiqueta} ${attr.requerido ? "*" : ""}</label>
-          <textarea id="fld_${attr.id}" rows="2" ${attr.requerido ? "required" : ""}></textarea>
+          <textarea id="fld_${attr.id}" rows="2" placeholder="Describa los síntomas o accesorios recibidos..." ${attr.requerido ? "required" : ""}></textarea>
         </div>`;
     }
     const inputType = attr.tipo === "telefono" ? "tel" : (attr.tipo === "moneda" ? "number" : "text");
@@ -240,10 +237,13 @@ function generateTabletHTML(psm) {
     const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(shareUrl)}`;
     qrSection = `
       <div class="ticket-qr-box">
-        <img src="${qrApi}" alt="Código QR de seguimiento ${lastGeneratedOrder.folio}" />
+        <img src="${qrApi}" alt="Código QR ${lastGeneratedOrder.folio}" />
         <div class="ticket-qr-info">
-          <strong>Comprobante Digital Generado: ${lastGeneratedOrder.folio}</strong>
-          <p style="font-size: 0.85rem;">Pida al cliente escanear este código QR o compártale el enlace directo para consultar y aprobar su presupuesto:</p>
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span class="folio-tag">${lastGeneratedOrder.folio}</span>
+            <strong>Comprobante Digital Listo</strong>
+          </div>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">El cliente puede escanear este código QR o abrir su enlace directo para consultar el diagnóstico y autorizar su presupuesto:</p>
           <span class="qr-url-preview">${shareUrl}</span>
           <div>
             <button type="button" class="btn-outline btn-copy-link" data-url="${shareUrl}">Copiar Enlace para Cliente</button>
@@ -255,21 +255,30 @@ function generateTabletHTML(psm) {
   const recentList = orders.slice(0, 4).map(o => {
     const shareUrl = getClientShareUrl(o.folio);
     return `
-      <li style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.35rem 0; border-bottom:1px solid var(--border);">
-        <span><strong>${o.folio}</strong> — ${o.cliente} (${o.tipoEquipo} ${o.marcaModelo}) • <span class="status-badge">${o.estado}</span></span>
-        <button type="button" class="btn-outline btn-copy-link" data-url="${shareUrl}" style="min-height:30px; padding:0.2rem 0.6rem; font-size:0.78rem;">Copiar Link Cliente</button>
-      </li>`;
+      <div class="recent-item">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.55rem;">
+          <span class="folio-tag">${o.folio}</span>
+          <strong>${o.cliente}</strong>
+          <span style="color:var(--text-muted); font-size:0.86rem;">(${o.tipoEquipo} ${o.marcaModelo})</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:0.55rem;">
+          <span class="status-badge status-${o.estado}">${o.estado.replaceAll("_", " ")}</span>
+          <button type="button" class="btn-outline btn-copy-link" data-url="${shareUrl}">Link Cliente</button>
+        </div>
+      </div>`;
   }).join("");
 
   return `
-    <h2>Recepción de Equipo</h2>
-    <p style="color: var(--text-muted); font-size: 0.92rem;">Capture los datos del cliente y la falla reportada para generar su folio y QR de seguimiento.</p>
+    <div class="section-header">
+      <h2>Recepción de Equipo</h2>
+      <p>Registre el ingreso del dispositivo para emitir su folio y código QR de seguimiento.</p>
+    </div>
     ${qrSection}
     <form id="tabletOrderForm" class="form-grid">
       ${fieldsHTML}
       <div class="privacy-box">
         <input type="checkbox" id="chkPrivacy" />
-        <label for="chkPrivacy">
+        <label for="chkPrivacy" style="font-weight:500;">
           El cliente leyó y acepta el <button type="button" id="btnOpenPrivacy" class="link-btn">Aviso de Privacidad y Términos de Resguardo</button>.
         </label>
       </div>
@@ -277,11 +286,10 @@ function generateTabletHTML(psm) {
         <button type="submit" id="btnSubmitOrder" class="btn-primary" disabled>Registrar Orden de Servicio</button>
       </div>
     </form>
-    <hr style="margin: 1.5rem 0; border-color: var(--border);" />
-    <h3>Órdenes recientes en mostrador</h3>
-    <ul style="margin-top: 0.6rem; list-style: none;">
+    <div class="recent-section">
+      <h3>Órdenes recientes en mostrador</h3>
       ${recentList}
-    </ul>
+    </div>
   `;
 }
 
@@ -299,7 +307,7 @@ function bindTabletEvents(psm) {
       try {
         await navigator.clipboard.writeText(btn.dataset.url);
         const orig = btn.textContent;
-        btn.textContent = "✓ Enlace copiado";
+        btn.textContent = "✓ Copiado";
         setTimeout(() => { btn.textContent = orig; }, 2000);
       } catch {
         prompt("Copie este enlace para enviarlo al cliente:", btn.dataset.url);
@@ -344,12 +352,17 @@ function bindTabletEvents(psm) {
 }
 
 function generateDesktopHTML(psm) {
+  const countTotal = orders.length;
+  const countPending = orders.filter(o => o.estado === "ESPERANDO_APROBACION").length;
+  const countRepair = orders.filter(o => o.estado === "EN_REPARACION").length;
+  const countReady = orders.filter(o => o.estado === "LISTO_PARA_ENTREGA").length;
+
   const filtered = desktopFilterStatus === "TODOS"
     ? orders
     : orders.filter(o => o.estado === desktopFilterStatus);
 
   const filterOptions = ["TODOS", ...ESTADOS_VALIDOS].map(st =>
-    `<option value="${st}" ${desktopFilterStatus === st ? "selected" : ""}>${st}</option>`
+    `<option value="${st}" ${desktopFilterStatus === st ? "selected" : ""}>${st.replaceAll("_", " ")}</option>`
   ).join("");
 
   const headers = psm.columns.map(col => `<th>${col.etiqueta}</th>`).join("") + `<th>Acción</th>`;
@@ -357,17 +370,20 @@ function generateDesktopHTML(psm) {
   const rows = filtered.map(order => {
     const cells = psm.columns.map(col => {
       const val = order[col.id] ?? "";
+      if (col.id === "folio") {
+        return `<td><span class="folio-tag">${val}</span></td>`;
+      }
       if (col.id === "diagnosticoTecnico") {
-        return `<td><textarea id="diag_${order.folio}" rows="2" style="width:185px; font-size:0.82rem;">${val}</textarea></td>`;
+        return `<td><textarea id="diag_${order.folio}" rows="2" style="width:190px; font-size:0.82rem;">${val}</textarea></td>`;
       }
       if (col.id === "costoEstimado") {
-        return `<td><input id="cost_${order.folio}" type="number" min="0" step="50" value="${val}" style="width:95px;" /></td>`;
+        return `<td><input id="cost_${order.folio}" type="number" min="0" step="50" value="${val}" style="width:95px; font-family:'JetBrains Mono',monospace;" /></td>`;
       }
       if (col.id === "estado") {
         const opts = ESTADOS_VALIDOS.map(st =>
-          `<option value="${st}" ${order.estado === st ? "selected" : ""}>${st}</option>`
+          `<option value="${st}" ${order.estado === st ? "selected" : ""}>${st.replaceAll("_", " ")}</option>`
         ).join("");
-        return `<td><select id="stat_${order.folio}" style="font-size:0.82rem;">${opts}</select></td>`;
+        return `<td><select id="stat_${order.folio}" style="font-size:0.8rem;">${opts}</select></td>`;
       }
       return `<td>${val}</td>`;
     }).join("");
@@ -376,7 +392,7 @@ function generateDesktopHTML(psm) {
       <tr>
         ${cells}
         <td>
-          <button type="button" class="btn-primary btn-save-tech" data-folio="${order.folio}" style="min-height:36px; padding:0.35rem 0.75rem; font-size:0.82rem;">
+          <button type="button" class="btn-primary btn-save-tech" data-folio="${order.folio}" style="min-height:36px; padding:0.35rem 0.85rem; font-size:0.82rem;">
             Guardar
           </button>
         </td>
@@ -384,18 +400,30 @@ function generateDesktopHTML(psm) {
   }).join("");
 
   return `
-    <h2>Control de Reparaciones en Taller</h2>
+    <div class="section-header">
+      <h2>Control de Reparaciones en Taller</h2>
+      <p>Gestione diagnósticos técnicos, presupuestos y avance operativo de cada equipo.</p>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><span>Total Órdenes</span><strong>${countTotal}</strong></div>
+      <div class="kpi-card"><span>Por Aprobar</span><strong>${countPending}</strong></div>
+      <div class="kpi-card"><span>En Reparación</span><strong>${countRepair}</strong></div>
+      <div class="kpi-card"><span>Listos Entrega</span><strong>${countReady}</strong></div>
+    </div>
+
     <div class="desktop-toolbar">
-      <p style="color: var(--text-muted); font-size: 0.92rem;">Actualice diagnósticos técnicos, presupuestos y avance de cada equipo.</p>
-      <div>
-        <label for="filterDesktop">Filtrar por estatus: </label>
+      <span style="font-size:0.86rem; color:var(--text-muted);">Mostrando <strong>${filtered.length}</strong> orden(es)</span>
+      <div style="display:flex; align-items:center; gap:0.5rem;">
+        <label for="filterDesktop">Filtrar estatus:</label>
         <select id="filterDesktop">${filterOptions}</select>
       </div>
     </div>
+
     <div class="table-wrapper">
       <table>
         <thead><tr>${headers}</tr></thead>
-        <tbody>${rows || '<tr><td colspan="12">No hay órdenes registradas en este estatus.</td></tr>'}</tbody>
+        <tbody>${rows || '<tr><td colspan="12" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No hay órdenes registradas en este estatus.</td></tr>'}</tbody>
       </table>
     </div>
   `;
@@ -444,15 +472,23 @@ function generateMobileHTML(psm) {
       .filter(a => a.id !== "folio" && a.id !== "estado")
       .map(a => {
         let val = order[a.id];
-        if (a.tipo === "moneda") val = val > 0 ? `$${Number(val).toFixed(2)} MXN` : "Pendiente de cotización";
+        if (a.tipo === "moneda") {
+          val = val > 0
+            ? `<strong style="font-family:'JetBrains Mono',monospace; font-size:1.05rem;">$${Number(val).toFixed(2)} MXN</strong>`
+            : "Pendiente de cotización";
+        }
         if (!val) val = "En revisión técnica";
-        return `<p><strong>${a.etiqueta}:</strong> ${val}</p>`;
+        return `
+          <div class="card-detail-row">
+            <span class="detail-label">${a.etiqueta}</span>
+            <span>${val}</span>
+          </div>`;
       }).join("");
 
     const approvalControls = order.estado === "ESPERANDO_APROBACION"
       ? `
         <div class="card-actions">
-          <button type="button" class="btn-success btn-approve" data-folio="${order.folio}">✓ Aprobar Presupuesto</button>
+          <button type="button" class="btn-success btn-approve" data-folio="${order.folio}">✓ Aprobar</button>
           <button type="button" class="btn-danger btn-reject" data-folio="${order.folio}">✕ Rechazar</button>
         </div>`
       : "";
@@ -460,8 +496,8 @@ function generateMobileHTML(psm) {
     return `
       <article class="order-card">
         <div class="card-header">
-          <strong>${order.folio}</strong>
-          <span class="status-badge">${order.estado}</span>
+          <span class="folio-tag">${order.folio}</span>
+          <span class="status-badge status-${order.estado}">${order.estado.replaceAll("_", " ")}</span>
         </div>
         ${details}
         ${approvalControls}
@@ -469,14 +505,16 @@ function generateMobileHTML(psm) {
   }).join("");
 
   return `
-    <h2>Seguimiento de Reparación</h2>
-    <p style="color: var(--text-muted); font-size: 0.92rem;">Consulte el estado de su equipo y autorice su presupuesto de reparación.</p>
-    <div class="form-field" style="margin-top: 0.9rem;">
+    <div class="section-header">
+      <h2>Seguimiento de Reparación</h2>
+      <p>Consulte el estado de su equipo y autorice su presupuesto de servicio.</p>
+    </div>
+    <div class="form-field">
       <label for="searchFolioMobile">Folio de servicio:</label>
       <input id="searchFolioMobile" type="text" placeholder="Ej. ORD-1001" value="${mobileSearchFolio}" />
     </div>
     <div class="mobile-cards">
-      ${cards || "<p>No se encontró ninguna orden con ese folio.</p>"}
+      ${cards || '<p style="color:var(--text-muted); text-align:center; padding:1rem;">No se encontró ninguna orden con ese folio.</p>'}
     </div>
   `;
 }
