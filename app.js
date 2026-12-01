@@ -4,6 +4,20 @@
 const FIREBASE_DB_URL = "https://fixflow-mda-default-rtdb.firebaseio.com/fixflow.json";
 
 // ============================================================================
+// ICONOS VECTORIALES POR TIPO DE EQUIPO (SVG INLINE)
+// ============================================================================
+function getDeviceIcon(type, size = 20) {
+  const icons = {
+    Laptop: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>`,
+    Smartphone: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`,
+    Consola: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="17" cy="13" r="1"/></svg>`,
+    Pantalla: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`,
+    Otro: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`
+  };
+  return icons[type] || icons.Otro;
+}
+
+// ============================================================================
 // 1. MODELO INDEPENDIENTE DE LA PLATAFORMA (PIM - DSL JSON)
 // ============================================================================
 const DEFAULT_PIM = {
@@ -73,7 +87,6 @@ const ESTADOS_VALIDOS = [
   "CANCELADO"
 ];
 
-// DETECCIÓN DE MODO CLIENTE EXTERNO POR PARÁMETRO EN URL (?cliente=ORD-XXXX)
 const urlParams = new URLSearchParams(window.location.search);
 const clientParam = urlParams.get("cliente");
 const isExternalClientMode = clientParam !== null;
@@ -168,14 +181,10 @@ function transformPIMtoPSM(pim, context) {
   }
 
   if (context === "desktop") {
-    return {
-      columns: visibleAttributes
-    };
+    return { columns: visibleAttributes };
   }
 
-  return {
-    cardAttributes: visibleAttributes
-  };
+  return { cardAttributes: visibleAttributes };
 }
 
 // ============================================================================
@@ -207,20 +216,23 @@ function renderApplication() {
 function generateTabletHTML(psm) {
   const fieldsHTML = psm.formAttributes.map(attr => {
     if (attr.tipo === "seleccion") {
-      const pills = (attr.opciones || []).map(op =>
-        `<button type="button" class="pill-btn ${selectedEquipmentType === op ? "active" : ""}" data-option="${op}">${op}</button>`
+      const tiles = (attr.opciones || []).map(op =>
+        `<button type="button" class="device-tile ${selectedEquipmentType === op ? "active" : ""}" data-option="${op}">
+          ${getDeviceIcon(op, 22)}
+          <span>${op}</span>
+        </button>`
       ).join("");
       return `
         <div class="form-field full-width">
           <label>${attr.etiqueta} ${attr.requerido ? "*" : ""}</label>
-          <div class="pill-group">${pills}</div>
+          <div class="device-grid">${tiles}</div>
         </div>`;
     }
     if (attr.tipo === "textoLargo") {
       return `
         <div class="form-field full-width">
           <label for="fld_${attr.id}">${attr.etiqueta} ${attr.requerido ? "*" : ""}</label>
-          <textarea id="fld_${attr.id}" rows="2" placeholder="Describa los síntomas o accesorios recibidos..." ${attr.requerido ? "required" : ""}></textarea>
+          <textarea id="fld_${attr.id}" rows="2" placeholder="Describa síntomas, golpes visibles o accesorios incluidos..." ${attr.requerido ? "required" : ""}></textarea>
         </div>`;
     }
     const inputType = attr.tipo === "telefono" ? "tel" : (attr.tipo === "moneda" ? "number" : "text");
@@ -241,9 +253,9 @@ function generateTabletHTML(psm) {
         <div class="ticket-qr-info">
           <div style="display:flex; align-items:center; gap:0.5rem;">
             <span class="folio-tag">${lastGeneratedOrder.folio}</span>
-            <strong>Comprobante Digital Listo</strong>
+            <strong>Pase Digital de Seguimiento</strong>
           </div>
-          <p style="font-size: 0.85rem; color: var(--text-muted);">El cliente puede escanear este código QR o abrir su enlace directo para consultar el diagnóstico y autorizar su presupuesto:</p>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">Entregue este código QR o enlace directo al cliente para revisar su diagnóstico y aprobar su presupuesto:</p>
           <span class="qr-url-preview">${shareUrl}</span>
           <div>
             <button type="button" class="btn-outline btn-copy-link" data-url="${shareUrl}">Copiar Enlace para Cliente</button>
@@ -256,10 +268,10 @@ function generateTabletHTML(psm) {
     const shareUrl = getClientShareUrl(o.folio);
     return `
       <div class="recent-item">
-        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.55rem;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.6rem;">
           <span class="folio-tag">${o.folio}</span>
           <strong>${o.cliente}</strong>
-          <span style="color:var(--text-muted); font-size:0.86rem;">(${o.tipoEquipo} ${o.marcaModelo})</span>
+          <span class="equip-chip">${getDeviceIcon(o.tipoEquipo, 15)} ${o.marcaModelo}</span>
         </div>
         <div style="display:flex; align-items:center; gap:0.55rem;">
           <span class="status-badge status-${o.estado}">${o.estado.replaceAll("_", " ")}</span>
@@ -269,9 +281,18 @@ function generateTabletHTML(psm) {
   }).join("");
 
   return `
-    <div class="section-header">
-      <h2>Recepción de Equipo</h2>
-      <p>Registre el ingreso del dispositivo para emitir su folio y código QR de seguimiento.</p>
+    <div class="hero-banner">
+      <div>
+        <h2>Recepción de Equipo</h2>
+        <p>Capture los datos de ingreso para generar folio y pase QR de seguimiento.</p>
+      </div>
+      <div class="hero-emblem" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="m9 14 2 2 4-4"/>
+        </svg>
+      </div>
     </div>
     ${qrSection}
     <form id="tabletOrderForm" class="form-grid">
@@ -294,10 +315,10 @@ function generateTabletHTML(psm) {
 }
 
 function bindTabletEvents(psm) {
-  document.querySelectorAll(".pill-btn").forEach(btn => {
+  document.querySelectorAll(".device-tile").forEach(btn => {
     btn.addEventListener("click", () => {
       selectedEquipmentType = btn.dataset.option;
-      document.querySelectorAll(".pill-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".device-tile").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
     });
   });
@@ -373,6 +394,9 @@ function generateDesktopHTML(psm) {
       if (col.id === "folio") {
         return `<td><span class="folio-tag">${val}</span></td>`;
       }
+      if (col.id === "tipoEquipo") {
+        return `<td><span class="equip-chip">${getDeviceIcon(val, 16)} ${val}</span></td>`;
+      }
       if (col.id === "diagnosticoTecnico") {
         return `<td><textarea id="diag_${order.folio}" rows="2" style="width:190px; font-size:0.82rem;">${val}</textarea></td>`;
       }
@@ -400,16 +424,23 @@ function generateDesktopHTML(psm) {
   }).join("");
 
   return `
-    <div class="section-header">
-      <h2>Control de Reparaciones en Taller</h2>
-      <p>Gestione diagnósticos técnicos, presupuestos y avance operativo de cada equipo.</p>
+    <div class="hero-banner">
+      <div>
+        <h2>Control de Reparaciones en Taller</h2>
+        <p>Gestione diagnósticos técnicos, presupuestos y avance operativo de cada equipo.</p>
+      </div>
+      <div class="hero-emblem" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+        </svg>
+      </div>
     </div>
 
     <div class="kpi-grid">
       <div class="kpi-card"><span>Total Órdenes</span><strong>${countTotal}</strong></div>
-      <div class="kpi-card"><span>Por Aprobar</span><strong>${countPending}</strong></div>
+      <div class="kpi-card accent"><span>Por Aprobar</span><strong>${countPending}</strong></div>
       <div class="kpi-card"><span>En Reparación</span><strong>${countRepair}</strong></div>
-      <div class="kpi-card"><span>Listos Entrega</span><strong>${countReady}</strong></div>
+      <div class="kpi-card accent"><span>Listos Entrega</span><strong>${countReady}</strong></div>
     </div>
 
     <div class="desktop-toolbar">
@@ -462,6 +493,34 @@ function bindDesktopEvents() {
   });
 }
 
+function getProgressStepperHTML(status) {
+  if (status === "CANCELADO") {
+    return `<div style="font-size:0.78rem; font-weight:700; color:var(--danger); padding:0.35rem 0;">✕ Orden cancelada por el cliente — disponible para recolección en mostrador.</div>`;
+  }
+  const steps = ["Recibido", "Revisión", "Aprobación", "Taller", "Listo"];
+  const mapIndex = {
+    RECIBIDO: 0,
+    EN_DIAGNOSTICO: 1,
+    ESPERANDO_APROBACION: 2,
+    EN_REPARACION: 3,
+    ESPERANDO_REFACCION: 3,
+    LISTO_PARA_ENTREGA: 4,
+    ENTREGADO: 4
+  };
+  const currentIdx = mapIndex[status] ?? 0;
+
+  const bars = steps.map((label, idx) => {
+    const cls = idx < currentIdx ? "done" : (idx === currentIdx ? "current" : "");
+    return `
+      <div class="step-bar ${cls}">
+        <div class="step-line"></div>
+        <span class="step-label">${label}</span>
+      </div>`;
+  }).join("");
+
+  return `<div class="progress-track">${bars}</div>`;
+}
+
 function generateMobileHTML(psm) {
   const filtered = mobileSearchFolio.trim()
     ? orders.filter(o => o.folio.toLowerCase().includes(mobileSearchFolio.trim().toLowerCase()))
@@ -472,9 +531,11 @@ function generateMobileHTML(psm) {
       .filter(a => a.id !== "folio" && a.id !== "estado")
       .map(a => {
         let val = order[a.id];
-        if (a.tipo === "moneda") {
+        if (a.id === "tipoEquipo") {
+          val = `<span class="equip-chip" style="color:var(--text-main);">${getDeviceIcon(val, 16)} ${val}</span>`;
+        } else if (a.tipo === "moneda") {
           val = val > 0
-            ? `<strong style="font-family:'JetBrains Mono',monospace; font-size:1.05rem;">$${Number(val).toFixed(2)} MXN</strong>`
+            ? `<strong style="font-family:'JetBrains Mono',monospace; font-size:1.1rem; color:var(--primary);">$${Number(val).toFixed(2)} MXN</strong>`
             : "Pendiente de cotización";
         }
         if (!val) val = "En revisión técnica";
@@ -499,15 +560,24 @@ function generateMobileHTML(psm) {
           <span class="folio-tag">${order.folio}</span>
           <span class="status-badge status-${order.estado}">${order.estado.replaceAll("_", " ")}</span>
         </div>
+        ${getProgressStepperHTML(order.estado)}
         ${details}
         ${approvalControls}
       </article>`;
   }).join("");
 
   return `
-    <div class="section-header">
-      <h2>Seguimiento de Reparación</h2>
-      <p>Consulte el estado de su equipo y autorice su presupuesto de servicio.</p>
+    <div class="hero-banner">
+      <div>
+        <h2>Seguimiento de Servicio</h2>
+        <p>Consulte el avance de su equipo y autorice su presupuesto.</p>
+      </div>
+      <div class="hero-emblem" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
     </div>
     <div class="form-field">
       <label for="searchFolioMobile">Folio de servicio:</label>

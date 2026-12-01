@@ -6,30 +6,31 @@
   <title>FixFlow — Soluciones Electrónicas del Centro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="ctx-tablet">
-  <!-- BARRA SUPERIOR DE NAVEGACIÓN -->
+  <!-- ENCABEZADO DE MARCA -->
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
         <div class="logo-box" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="3"/>
+            <rect x="9" y="9" width="6" height="6" rx="1"/>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
           </svg>
         </div>
         <div>
           <div class="brand-title-row">
             <h1>FixFlow</h1>
-            <span class="brand-tag">PRO</span>
+            <span class="brand-tag">SEC • PUEBLA</span>
           </div>
           <small>Soluciones Electrónicas del Centro S.A. de C.V.</small>
         </div>
       </div>
 
       <nav class="nav-controls">
-        <!-- PESTAÑAS INTERNAS (OCULTAS AUTOMÁTICAMENTE EN PORTAL CLIENTE POR URL) -->
         <div class="role-tabs" id="roleTabs">
           <button type="button" class="tab-btn active" data-context="tablet">Mostrador</button>
           <button type="button" class="tab-btn" data-context="desktop">Taller Técnico</button>
@@ -48,11 +49,11 @@
     </div>
   </header>
 
-  <!-- CINTA DE SINCRONIZACIÓN EN LA NUBE -->
+  <!-- BARRA DE ESTADO EN LA NUBE -->
   <div class="sync-bar">
     <div class="sync-inner">
       <span id="syncStatus" class="sync-pill">Conectando con la nube...</span>
-      <span id="roleIndicator" class="role-badge">Área Operativa: Taller</span>
+      <span id="roleIndicator" class="role-badge">Estación: Recepción y Diagnóstico</span>
     </div>
   </div>
 
@@ -81,8 +82,8 @@
   <!-- MODAL DE AVISO DE PRIVACIDAD -->
   <div id="privacyModal" class="modal hidden">
     <div class="modal-card">
-      <div class="modal-badge">Documento Legal</div>
-      <h2>Aviso de Privacidad y Términos de Resguardo</h2>
+      <div class="modal-badge">Resguardo y Privacidad • LFPDPPP</div>
+      <h2>Aviso de Privacidad y Términos de Servicio</h2>
       <p>
         <strong>Soluciones Electrónicas del Centro S.A. de C.V.</strong>, con domicilio en Av. 25 Poniente No. 1304,
         Col. Volcanes, Puebla, Pue., recaba sus datos de contacto y características del equipo únicamente para
@@ -90,7 +91,7 @@
         la propiedad en la entrega.
       </p>
       <p>
-        <strong>Condiciones de Servicio:</strong> Toda reparación requiere aprobación expresa del presupuesto.
+        <strong>Condiciones de Resguardo:</strong> Toda reparación requiere aprobación expresa del presupuesto.
         El taller no se responsabiliza por pérdida de información en unidades dañadas; realice respaldo previo.
         Plazo máximo de recolección tras notificación: 30 días naturales.
       </p>
@@ -100,7 +101,7 @@
 
   <footer class="app-footer" id="appFooter">
     <div class="footer-inner">
-      <span>© 2026 Soluciones Electrónicas del Centro S.A. de C.V. • Plataforma FixFlow</span>
+      <span>Soluciones Electrónicas del Centro S.A. de C.V. • Av. 25 Poniente 1304, Puebla</span>
       <button type="button" id="btnToggleEditor" class="footer-link">Configuración avanzada</button>
     </div>
   </footer>
