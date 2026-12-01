@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FixFlow — Sistema de Gestión de Reparaciones</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="ctx-tablet">
+  <!-- BARRA DE NAVEGACIÓN COMERCIAL -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="logo-box">FF</div>
+      <div>
+        <h1>FixFlow</h1>
+        <small>Soluciones Electrónicas del Centro S.A. de C.V.</small>
+      </div>
+    </div>
+
+    <nav class="nav-controls">
+      <div class="role-tabs" id="roleTabs">
+        <button type="button" class="tab-btn active" data-context="tablet">Mostrador</button>
+        <button type="button" class="tab-btn" data-context="desktop">Taller Técnico</button>
+        <button type="button" class="tab-btn" data-context="mobile">Portal Cliente</button>
+      </div>
+
+      <label class="toggle-a11y" title="Activar modo de lectura ampliada">
+        <input type="checkbox" id="a11yToggle" />
+        <span>Alto Contraste</span>
+      </label>
+    </nav>
+  </header>
+
+  <!-- ÁREA PRINCIPAL DE TRABAJO -->
+  <main class="workspace">
+    <section id="appCanvas" class="app-canvas"></section>
+
+    <!-- PANEL DE CONFIGURACIÓN AVANZADA (OCULTO POR DEFECTO) -->
+    <aside id="runtimePanel" class="runtime-panel hidden">
+      <div class="runtime-header">
+        <h2>Esquema de Datos (PIM)</h2>
+        <button type="button" id="btnCloseEditor" class="btn-icon">✕</button>
+      </div>
+      <p class="runtime-hint">
+        Configuración estructural de campos del sistema. Los cambios se reflejan en todas las vistas.
+      </p>
+      <textarea id="pimEditor" spellcheck="false"></textarea>
+      <div id="pimError" class="error-msg hidden"></div>
+      <div class="runtime-actions">
+        <button type="button" id="btnApplyPim" class="btn-primary">Guardar Configuración</button>
+        <button type="button" id="btnResetAll" class="btn-danger">Restaurar Valores Iniciales</button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL DE AVISO DE PRIVACIDAD -->
+  <div id="privacyModal" class="modal hidden">
+    <div class="modal-card">
+      <h2>Aviso de Privacidad y Términos de Resguardo</h2>
+      <p>
+        <strong>Soluciones Electrónicas del Centro S.A. de C.V.</strong>, con domicilio en Av. 25 Poniente No. 1304,
+        Col. Volcanes, Puebla, Pue., recaba sus datos de contacto y características del equipo únicamente para
+        generar su orden de servicio, emitir diagnóstico técnico, solicitar autorización de presupuesto y acreditar
+        la propiedad en la entrega.
+      </p>
+      <p>
+        <strong>Condiciones de Servicio:</strong> Toda reparación requiere aprobación expresa del presupuesto.
+        El taller no se responsabiliza por pérdida de información en unidades dañadas; realice respaldo previo.
+        Plazo máximo de recolección tras notificación: 30 días naturales.
+      </p>
+      <button type="button" id="btnClosePrivacy" class="btn-primary">Aceptar y Cerrar</button>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <span>Soluciones Electrónicas del Centro S.A. de C.V. • Sistema FixFlow v1.0</span>
+    <button type="button" id="btnToggleEditor" class="footer-link">Configuración avanzada</button>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

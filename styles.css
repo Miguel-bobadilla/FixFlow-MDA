@@ -1,0 +1,431 @@
+:root {
+  --bg-page: #f2f5f4;
+  --bg-card: #ffffff;
+  --primary: #2c5e5a;
+  --primary-hover: #214744;
+  --text-main: #1f2421;
+  --text-muted: #5a6260;
+  --border: #c8d1cf;
+  --danger: #a63a3a;
+  --success: #266b47;
+  --base-font: 16px;
+  --touch-target: 44px;
+}
+
+body.high-contrast {
+  --bg-page: #000000;
+  --bg-card: #0a0a0a;
+  --primary: #ffd600;
+  --primary-hover: #ffe64d;
+  --text-main: #ffd600;
+  --text-muted: #ffffff;
+  --border: #ffd600;
+  --danger: #ff5252;
+  --success: #00e676;
+  --base-font: 21px;
+  --touch-target: 54px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-size: var(--base-font);
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  background: var(--bg-card);
+  border-bottom: 1.5px solid var(--border);
+  padding: 0.9rem 1.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.logo-box {
+  width: 40px;
+  height: 40px;
+  background: var(--primary);
+  color: var(--bg-card);
+  font-weight: 800;
+  font-size: 1.1rem;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand h1 {
+  font-size: 1.25rem;
+  line-height: 1.15;
+}
+
+.brand small {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.nav-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.role-tabs {
+  display: flex;
+  background: var(--bg-page);
+  padding: 0.25rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  gap: 0.25rem;
+}
+
+.tab-btn {
+  background: transparent;
+  color: var(--text-main);
+  border: none;
+  padding: 0.45rem 1rem;
+  min-height: 38px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.tab-btn.active {
+  background: var(--primary);
+  color: var(--bg-card);
+}
+
+.toggle-a11y {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.workspace {
+  flex: 1;
+  display: flex;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  max-width: 1320px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.app-canvas {
+  flex: 1;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.6rem;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+body.ctx-tablet .app-canvas {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+body.ctx-mobile .app-canvas {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+input, select, textarea {
+  font-family: inherit;
+  font-size: 0.95rem;
+  padding: 0.55rem 0.75rem;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-card);
+  color: var(--text-main);
+}
+
+button {
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0.6rem 1.1rem;
+  border-radius: 6px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  min-height: var(--touch-target);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--bg-card);
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.btn-success {
+  background: var(--success);
+  color: #ffffff;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1.1rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.form-field.full-width {
+  grid-column: 1 / -1;
+}
+
+.form-field input, .form-field textarea, .form-field select {
+  min-height: var(--touch-target);
+}
+
+.pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pill-btn {
+  background: var(--bg-page);
+  color: var(--text-main);
+  border: 1.5px solid var(--border);
+  min-height: 46px;
+  padding: 0.45rem 1rem;
+}
+
+.pill-btn.active {
+  background: var(--primary);
+  color: var(--bg-card);
+  border-color: var(--primary);
+}
+
+.privacy-box {
+  grid-column: 1 / -1;
+  background: var(--bg-page);
+  padding: 0.9rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.privacy-box input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  text-decoration: underline;
+  padding: 0;
+  min-height: auto;
+  font-size: inherit;
+}
+
+.desktop-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 1rem 0;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+th, td {
+  text-align: left;
+  padding: 0.65rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+th {
+  background: var(--primary);
+  color: var(--bg-card);
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.22rem 0.55rem;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid var(--primary);
+}
+
+.mobile-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.order-card {
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  background: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.4rem;
+}
+
+.card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.runtime-panel {
+  width: 390px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--primary);
+  border-radius: 10px;
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.runtime-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.runtime-hint {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+#pimEditor {
+  width: 100%;
+  height: 360px;
+  font-family: Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.runtime-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.error-msg {
+  color: var(--danger);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 50;
+}
+
+.modal-card {
+  background: var(--bg-card);
+  border: 1.5px solid var(--primary);
+  border-radius: 10px;
+  max-width: 540px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.app-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.85rem 1.8rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  background: var(--bg-card);
+}
+
+.footer-link {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  text-decoration: underline;
+  font-size: 0.78rem;
+  min-height: auto;
+  padding: 0;
+}
