@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FixFlow — Sistema de Gestión de Reparaciones</title>
+  <title>FixFlow — Soluciones Electrónicas del Centro</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="ctx-tablet">
-  <!-- BARRA DE NAVEGACIÓN COMERCIAL -->
+  <!-- BARRA DE NAVEGACIÓN -->
   <header class="app-header">
     <div class="brand">
       <div class="logo-box">FF</div>
@@ -18,10 +18,11 @@
     </div>
 
     <nav class="nav-controls">
+      <!-- PESTAÑAS INTERNAS (SE OCULTAN AUTOMÁTICAMENTE EN MODO CLIENTE POR URL) -->
       <div class="role-tabs" id="roleTabs">
         <button type="button" class="tab-btn active" data-context="tablet">Mostrador</button>
         <button type="button" class="tab-btn" data-context="desktop">Taller Técnico</button>
-        <button type="button" class="tab-btn" data-context="mobile">Portal Cliente</button>
+        <button type="button" class="tab-btn" data-context="mobile">Vista Cliente</button>
       </div>
 
       <label class="toggle-a11y" title="Activar modo de lectura ampliada">
@@ -31,24 +32,30 @@
     </nav>
   </header>
 
+  <!-- INDICADOR DE ESTADO EN LA NUBE -->
+  <div class="sync-bar">
+    <span id="syncStatus">Conectando con la nube...</span>
+    <span id="roleIndicator">Modo Operativo: Taller</span>
+  </div>
+
   <!-- ÁREA PRINCIPAL DE TRABAJO -->
   <main class="workspace">
     <section id="appCanvas" class="app-canvas"></section>
 
-    <!-- PANEL DE CONFIGURACIÓN AVANZADA (OCULTO POR DEFECTO) -->
+    <!-- PANEL MODELS@RUNTIME (OCULTO POR DEFECTO) -->
     <aside id="runtimePanel" class="runtime-panel hidden">
       <div class="runtime-header">
         <h2>Esquema de Datos (PIM)</h2>
         <button type="button" id="btnCloseEditor" class="btn-icon">✕</button>
       </div>
       <p class="runtime-hint">
-        Configuración estructural de campos del sistema. Los cambios se reflejan en todas las vistas.
+        Configuración estructural de campos del sistema. Los cambios se sincronizan en todos los dispositivos.
       </p>
       <textarea id="pimEditor" spellcheck="false"></textarea>
       <div id="pimError" class="error-msg hidden"></div>
       <div class="runtime-actions">
-        <button type="button" id="btnApplyPim" class="btn-primary">Guardar Configuración</button>
-        <button type="button" id="btnResetAll" class="btn-danger">Restaurar Valores Iniciales</button>
+        <button type="button" id="btnApplyPim" class="btn-primary">Guardar y Sincronizar</button>
+        <button type="button" id="btnResetAll" class="btn-danger">Restaurar Datos de Fábrica</button>
       </div>
     </aside>
   </main>
@@ -72,8 +79,8 @@
     </div>
   </div>
 
-  <footer class="app-footer">
-    <span>Soluciones Electrónicas del Centro S.A. de C.V. • Sistema FixFlow v1.0</span>
+  <footer class="app-footer" id="appFooter">
+    <span>Soluciones Electrónicas del Centro S.A. de C.V. • FixFlow Cloud v1.0</span>
     <button type="button" id="btnToggleEditor" class="footer-link">Configuración avanzada</button>
   </footer>
 

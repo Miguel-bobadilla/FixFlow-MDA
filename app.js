@@ -1,4 +1,9 @@
 // ============================================================================
+// CONFIGURACIÓN DE BASE DE DATOS EN LA NUBE (FIREBASE REALTIME DATABASE)
+// ============================================================================
+const FIREBASE_DB_URL = "https://fixflow-mda-default-rtdb.firebaseio.com/fixflow.json";
+
+// ============================================================================
 // 1. MODELO INDEPENDIENTE DE LA PLATAFORMA (PIM - DSL JSON)
 // ============================================================================
 const DEFAULT_PIM = {
@@ -68,16 +73,87 @@ const ESTADOS_VALIDOS = [
   "CANCELADO"
 ];
 
-let currentPIM = JSON.parse(localStorage.getItem("fixflow_pim")) || structuredClone(DEFAULT_PIM);
-let orders = JSON.parse(localStorage.getItem("fixflow_orders")) || structuredClone(DEFAULT_ORDERS);
-let activeContext = "tablet";
+// DETECCIÓN DE MODO CLIENTE EXTERNO POR PARÁMETRO EN URL (?cliente=ORD-XXXX)
+const urlParams = new URLSearchParams(window.location.search);
+const clientParam = urlParams.get("cliente");
+const isExternalClientMode = clientParam !== null;
+
+let currentPIM = structuredClone(DEFAULT_PIM);
+let orders = structuredClone(DEFAULT_ORDERS);
+let activeContext = isExternalClientMode ? "mobile" : "tablet";
 let selectedEquipmentType = "Laptop";
 let desktopFilterStatus = "TODOS";
-let mobileSearchFolio = "";
+let mobileSearchFolio = isExternalClientMode && clientParam !== "1" ? clientParam : "";
+let lastGeneratedOrder = null;
 
-function saveState() {
-  localStorage.setItem("fixflow_pim", JSON.stringify(currentPIM));
-  localStorage.setItem("fixflow_orders", JSON.stringify(orders));
+// APLICAR RESTRICCIONES DE INTERFAZ SI ES UN CLIENTE EXTERNO
+if (isExternalClientMode) {
+  document.getElementById("roleTabs").classList.add("hidden");
+  document.getElementById("btnToggleEditor").classList.add("hidden");
+  document.getElementById("roleIndicator").textContent = "Portal Público de Clientes";
+}
+
+// ============================================================================
+// SINCRONIZACIÓN CON FIREBASE REALTIME DATABASE
+// ============================================================================
+function setSyncStatus(text) {
+  const el = document.getElementById("syncStatus");
+  if (el) el.textContent = text;
+}
+
+async function saveToCloud() {
+  setSyncStatus("Guardando cambios en la nube...");
+  try {
+    const payload = { pim: currentPIM, orders: orders };
+    const res = await fetch(FIREBASE_DB_URL, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error("Error HTTP " + res.status);
+    setSyncStatus("● Sincronizado en tiempo real");
+  } catch (err) {
+    setSyncStatus("⚠ Sin conexión a la nube (modo local)");
+  }
+}
+
+async function loadFromCloud(isBackgroundPoll = false) {
+  // Evita interrumpir al usuario si está escribiendo dentro de un formulario o tabla
+  const activeTag = document.activeElement ? document.activeElement.tagName : "";
+  if (isBackgroundPoll && (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT")) {
+    return;
+  }
+
+  try {
+    const res = await fetch(FIREBASE_DB_URL);
+    if (!res.ok) throw new Error("Error de lectura");
+    const data = await res.json();
+
+    if (!data || !data.orders) {
+      // Primera vez que se abre la base: inicializa datos en Firebase
+      await saveToCloud();
+      renderApplication();
+      return;
+    }
+
+    const prevSnapshot = JSON.stringify({ pim: currentPIM, orders: orders });
+    const nextSnapshot = JSON.stringify({ pim: data.pim || DEFAULT_PIM, orders: data.orders });
+
+    if (prevSnapshot !== nextSnapshot || !isBackgroundPoll) {
+      currentPIM = data.pim || structuredClone(DEFAULT_PIM);
+      orders = Array.isArray(data.orders) ? data.orders : Object.values(data.orders);
+      renderApplication();
+    }
+    setSyncStatus("● Sincronizado en tiempo real");
+  } catch (err) {
+    setSyncStatus("⚠ Modo sin conexión");
+    if (!isBackgroundPoll) renderApplication();
+  }
+}
+
+function getClientShareUrl(folio) {
+  const baseUrl = window.location.origin + window.location.pathname;
+  return `${baseUrl}?cliente=${encodeURIComponent(folio)}`;
 }
 
 // ============================================================================
@@ -158,13 +234,37 @@ function generateTabletHTML(psm) {
       </div>`;
   }).join("");
 
-  const recentList = orders.slice(0, 3).map(o =>
-    `<li><strong>${o.folio}</strong> — ${o.cliente} (${o.tipoEquipo} ${o.marcaModelo}) • <span class="status-badge">${o.estado}</span></li>`
-  ).join("");
+  let qrSection = "";
+  if (lastGeneratedOrder) {
+    const shareUrl = getClientShareUrl(lastGeneratedOrder.folio);
+    const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(shareUrl)}`;
+    qrSection = `
+      <div class="ticket-qr-box">
+        <img src="${qrApi}" alt="Código QR de seguimiento ${lastGeneratedOrder.folio}" />
+        <div class="ticket-qr-info">
+          <strong>Comprobante Digital Generado: ${lastGeneratedOrder.folio}</strong>
+          <p style="font-size: 0.85rem;">Pida al cliente escanear este código QR o compártale el enlace directo para consultar y aprobar su presupuesto:</p>
+          <span class="qr-url-preview">${shareUrl}</span>
+          <div>
+            <button type="button" class="btn-outline btn-copy-link" data-url="${shareUrl}">Copiar Enlace para Cliente</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  const recentList = orders.slice(0, 4).map(o => {
+    const shareUrl = getClientShareUrl(o.folio);
+    return `
+      <li style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.35rem 0; border-bottom:1px solid var(--border);">
+        <span><strong>${o.folio}</strong> — ${o.cliente} (${o.tipoEquipo} ${o.marcaModelo}) • <span class="status-badge">${o.estado}</span></span>
+        <button type="button" class="btn-outline btn-copy-link" data-url="${shareUrl}" style="min-height:30px; padding:0.2rem 0.6rem; font-size:0.78rem;">Copiar Link Cliente</button>
+      </li>`;
+  }).join("");
 
   return `
     <h2>Recepción de Equipo</h2>
-    <p style="color: var(--text-muted); font-size: 0.92rem;">Capture los datos del cliente y la falla reportada para generar su folio de servicio.</p>
+    <p style="color: var(--text-muted); font-size: 0.92rem;">Capture los datos del cliente y la falla reportada para generar su folio y QR de seguimiento.</p>
+    ${qrSection}
     <form id="tabletOrderForm" class="form-grid">
       ${fieldsHTML}
       <div class="privacy-box">
@@ -179,7 +279,7 @@ function generateTabletHTML(psm) {
     </form>
     <hr style="margin: 1.5rem 0; border-color: var(--border);" />
     <h3>Órdenes recientes en mostrador</h3>
-    <ul style="margin-top: 0.6rem; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.45rem;">
+    <ul style="margin-top: 0.6rem; list-style: none;">
       ${recentList}
     </ul>
   `;
@@ -194,6 +294,19 @@ function bindTabletEvents(psm) {
     });
   });
 
+  document.querySelectorAll(".btn-copy-link").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.url);
+        const orig = btn.textContent;
+        btn.textContent = "✓ Enlace copiado";
+        setTimeout(() => { btn.textContent = orig; }, 2000);
+      } catch {
+        prompt("Copie este enlace para enviarlo al cliente:", btn.dataset.url);
+      }
+    });
+  });
+
   const chk = document.getElementById("chkPrivacy");
   const btnSubmit = document.getElementById("btnSubmitOrder");
   chk.addEventListener("change", () => {
@@ -204,7 +317,7 @@ function bindTabletEvents(psm) {
     document.getElementById("privacyModal").classList.remove("hidden");
   });
 
-  document.getElementById("tabletOrderForm").addEventListener("submit", (e) => {
+  document.getElementById("tabletOrderForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const nextNum = 1001 + orders.length;
     const newOrder = {
@@ -224,9 +337,9 @@ function bindTabletEvents(psm) {
     });
 
     orders.unshift(newOrder);
-    saveState();
-    alert(`Orden registrada correctamente.\nFolio asignado: ${newOrder.folio}`);
+    lastGeneratedOrder = newOrder;
     renderApplication();
+    await saveToCloud();
   });
 }
 
@@ -295,7 +408,7 @@ function bindDesktopEvents() {
   });
 
   document.querySelectorAll(".btn-save-tech").forEach(btn => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       const folio = btn.dataset.folio;
       const order = orders.find(o => o.folio === folio);
       if (!order) return;
@@ -315,9 +428,8 @@ function bindDesktopEvents() {
         order.estado = nextStatus;
       }
 
-      saveState();
-      alert(`Cambios guardados para la orden ${folio}.`);
       renderApplication();
+      await saveToCloud();
     });
   });
 }
@@ -360,7 +472,7 @@ function generateMobileHTML(psm) {
     <h2>Seguimiento de Reparación</h2>
     <p style="color: var(--text-muted); font-size: 0.92rem;">Consulte el estado de su equipo y autorice su presupuesto de reparación.</p>
     <div class="form-field" style="margin-top: 0.9rem;">
-      <label for="searchFolioMobile">Buscar por número de folio:</label>
+      <label for="searchFolioMobile">Folio de servicio:</label>
       <input id="searchFolioMobile" type="text" placeholder="Ej. ORD-1001" value="${mobileSearchFolio}" />
     </div>
     <div class="mobile-cards">
@@ -380,25 +492,25 @@ function bindMobileEvents() {
   });
 
   document.querySelectorAll(".btn-approve").forEach(btn => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       const order = orders.find(o => o.folio === btn.dataset.folio);
       if (order) {
         order.estado = "EN_REPARACION";
-        saveState();
-        alert(`Presupuesto de ${order.folio} aprobado. Nuestro equipo técnico iniciará la reparación.`);
         renderApplication();
+        await saveToCloud();
+        alert(`Presupuesto de ${order.folio} aprobado. Nuestro equipo técnico iniciará la reparación.`);
       }
     });
   });
 
   document.querySelectorAll(".btn-reject").forEach(btn => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       const order = orders.find(o => o.folio === btn.dataset.folio);
       if (order) {
         order.estado = "CANCELADO";
-        saveState();
-        alert(`Presupuesto de ${order.folio} rechazado. Puede recoger su equipo en mostrador.`);
         renderApplication();
+        await saveToCloud();
+        alert(`Presupuesto de ${order.folio} rechazado. Puede recoger su equipo en mostrador.`);
       }
     });
   });
@@ -409,6 +521,7 @@ function bindMobileEvents() {
 // ============================================================================
 document.querySelectorAll(".tab-btn").forEach(btn => {
   btn.addEventListener("click", () => {
+    if (isExternalClientMode) return;
     activeContext = btn.dataset.context;
     renderApplication();
   });
@@ -420,6 +533,7 @@ document.getElementById("a11yToggle").addEventListener("change", (e) => {
 });
 
 document.getElementById("btnToggleEditor").addEventListener("click", () => {
+  if (isExternalClientMode) return;
   const panel = document.getElementById("runtimePanel");
   panel.classList.toggle("hidden");
   document.getElementById("pimEditor").value = JSON.stringify(currentPIM, null, 2);
@@ -429,7 +543,7 @@ document.getElementById("btnCloseEditor").addEventListener("click", () => {
   document.getElementById("runtimePanel").classList.add("hidden");
 });
 
-document.getElementById("btnApplyPim").addEventListener("click", () => {
+document.getElementById("btnApplyPim").addEventListener("click", async () => {
   const errBox = document.getElementById("pimError");
   try {
     const parsed = JSON.parse(document.getElementById("pimEditor").value);
@@ -437,26 +551,28 @@ document.getElementById("btnApplyPim").addEventListener("click", () => {
       throw new Error("El esquema debe contener un arreglo válido llamado 'atributos'.");
     }
     currentPIM = parsed;
-    saveState();
     errBox.classList.add("hidden");
     renderApplication();
+    await saveToCloud();
   } catch (err) {
     errBox.textContent = `Error en configuración: ${err.message}`;
     errBox.classList.remove("hidden");
   }
 });
 
-document.getElementById("btnResetAll").addEventListener("click", () => {
-  localStorage.removeItem("fixflow_pim");
-  localStorage.removeItem("fixflow_orders");
+document.getElementById("btnResetAll").addEventListener("click", async () => {
   currentPIM = structuredClone(DEFAULT_PIM);
   orders = structuredClone(DEFAULT_ORDERS);
+  lastGeneratedOrder = null;
   document.getElementById("pimEditor").value = JSON.stringify(currentPIM, null, 2);
   renderApplication();
+  await saveToCloud();
 });
 
 document.getElementById("btnClosePrivacy").addEventListener("click", () => {
   document.getElementById("privacyModal").classList.add("hidden");
 });
 
-renderApplication();
+// ARRANQUE INICIAL Y SONDEO EN VIVO CADA 3.5 SEGUNDOS
+loadFromCloud(false);
+setInterval(() => loadFromCloud(true), 3500);
